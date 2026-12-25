@@ -238,14 +238,15 @@ def main():
     cli.add_argument("--team-json", type=Path, help="JSON со сведениями для титульного листа")
     cli.add_argument("--output", type=Path, help="выходной файл PDF")
     args = cli.parse_args()
-    details = {}
+    details = {"repository": 'https://github.com/LevShapovalov/spectr-predprof-2027'}
     if args.team_json:
         if args.output is None:
             cli.error("Укажите отдельный выходной файл через --output.")
         try:
-            details = json.loads(args.team_json.read_text(encoding="utf-8"))
-            if not isinstance(details, dict):
+            supplied = json.loads(args.team_json.read_text(encoding="utf-8"))
+            if not isinstance(supplied, dict):
                 raise ValueError("Сведения о команде должны быть объектом JSON.")
+            details.update((key, value) for key, value in supplied.items() if value)
             cover = cover_rows(details)
         except (OSError, ValueError) as error:
             cli.error(str(error))
