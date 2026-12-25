@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}{{ catalog[table][0] }}{% endblock %}
+{% block content %}
+<p class="breadcrumb"><a href="{{ url_for('organizer') }}">← Организатор</a></p>
+<h1 class="page-title">{{ catalog[table][0] }}</h1>
+<div class="catalog-grid">
+  <div class="panel">
+    <h2>{{ catalog[table][1] }} · {{ 'редактирование' if item_id else 'добавление' }}</h2>
+    <form class="stack" method="post">
+      <input type="hidden" name="_csrf" value="{{ csrf }}">
+      <label>Название<input name="name" maxlength="120" value="{{ item.name|default('') }}" required></label>
+      {% if table=='protocols' %}
+      <label>Подготовка<textarea name="checklist" maxlength="2000" required>{{ item.checklist|default('') }}</textarea></label>
+      <label class="check"><input type="checkbox" name="approved" value="1" {% if item.approved %}checked{% endif %}> Утверждён</label>
+      {% else %}
+      <label>Начало доступности<input name="opens" type="datetime-local" value="{{ item.opens|default('') }}" required></label>
+      <label>Конец доступности<input name="closes" type="datetime-local" value="{{ item.closes|default('') }}" required></label>
+      {% if table=='rooms' %}
+      <label>Вместимость<input name="capacity" type="number" min="1" max="10000" value="{{ item.capacity|default('') }}" required></label>
+      <label class="check"><input type="checkbox" name="lab" value="1" {% if item.lab %}checked{% endif %}> Оборудована для практикумов</label>
+      {% endif %}
+      {% endif %}
+      <button class="primary">Сохранить</button>
+      {% if item_id %}<a href="{{ url_for('edit_catalog',table=table) }}">Добавить новую запись</a>{% endif %}
+    </form>
+  </div>
+  <div class="panel">
+    <h2>Список</h2>
+    <ul class="catalog-list">
+    {% for row in items %}
+    <li><a href="{{ url_for('edit_catalog',table=table,item_id=row.id) }}">{{ row.name }}</a>
+    {% if table=='protocols' %}<span>{{ 'Утверждён' if row.approved else 'На рассмотрении' }} · {{ row.checklist }}</span>
+    {% else %}<span>{{ row.opens|replace('T',' ') }} — {{ row.closes|replace('T',' ') }}{% if table=='rooms' %} · {{ row.capacity }} мест{{ ' · лаборатория' if row.lab else '' }}{% endif %}</span>{% endif %}
+    </li>
+    {% else %}<li>Записей пока нет.</li>{% endfor %}
+    </ul>
+  </div>
+</div>
+{% endblock %}

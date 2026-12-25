@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Спектр{% endblock %} · Фестиваль науки</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+</head>
+<body>
+<header class="top">
+  <div class="frame top-inner">
+    <a class="brand" href="{{ url_for('schedule') }}"><span class="mark" aria-hidden="true">✳</span> Спектр</a>
+    <nav aria-label="Основная навигация">
+      <a href="{{ url_for('schedule') }}" {% if request.endpoint=='schedule' %}aria-current="page"{% endif %}>Программа</a>
+      {% if g.user and g.user.role == 'visitor' %}
+      <a href="{{ url_for('mine') }}" {% if request.endpoint=='mine' %}aria-current="page"{% endif %}>Мои записи</a>
+      {% elif g.user %}
+      <a href="{{ url_for('organizer') }}" {% if request.endpoint in ('organizer','edit_event','edit_catalog') %}aria-current="page"{% endif %}>Организатор</a>
+      {% endif %}
+    </nav>
+    {% if g.user %}
+    <form method="post" action="{{ url_for('logout') }}"><input type="hidden" name="_csrf" value="{{ csrf }}"><button class="secondary" type="submit">Выйти</button></form>
+    {% else %}
+    <a class="button secondary" href="{{ url_for('login') }}">Войти <span aria-hidden="true">↗</span></a>
+    {% endif %}
+  </div>
+</header>
+<main class="frame">
+{% for category, message in get_flashed_messages(with_categories=true) %}
+<div class="notice {{ category }}" role="status">{{ message }}</div>
+{% endfor %}
+{% block content %}{% endblock %}
+</main>
+<footer class="frame footer"><span>Спектр · Фестиваль науки</span><span>Время в программе указано по Москве</span></footer>
+</body>
+</html>

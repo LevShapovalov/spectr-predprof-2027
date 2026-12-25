@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Редактор мероприятия{% endblock %}
+{% block content %}
+<p class="breadcrumb"><a href="{{ url_for('organizer') }}">← Организатор</a></p>
+<section class="panel form-panel">
+  <h1>{{ 'Редактирование мероприятия' if event_id else 'Новое мероприятие' }}</h1>
+  <form class="stack" method="post">
+    <input type="hidden" name="_csrf" value="{{ csrf }}">
+    <label>Название<input name="title" maxlength="120" value="{{ item.title|default('') }}" required></label>
+    <label>Описание<textarea name="description" maxlength="2000" required>{{ item.description|default('') }}</textarea></label>
+    <div class="fields">
+      <label>Дата<input type="date" name="day" value="{{ item.day|default('') }}" required></label>
+      <label>Длительность, мин<input type="number" name="duration" min="15" max="480" step="15" value="{{ item.duration|default(45) }}" required></label>
+      <label>Лимит мест<input type="number" name="seats" min="1" max="10000" value="{{ item.seats|default(24) }}" required></label>
+    </div>
+    <div class="fields">
+      <label>Формат<select name="kind"><option value="talk">Лекция</option><option value="lab" {% if item.kind=='lab' %}selected{% endif %}>Практикум</option></select></label>
+      <label>Протокол<select name="protocol_id"><option value="">Без протокола</option>{% for p in protocols %}<option value="{{ p.id }}" {% if p.id|string==item.protocol_id|string %}selected{% endif %}>{{ p.name }}{{ '' if p.approved else ' · не утверждён' }}</option>{% endfor %}</select></label>
+      <label>Комплект<select name="kit_id"><option value="">Без комплекта</option>{% for k in kits %}<option value="{{ k.id }}" {% if k.id|string==item.kit_id|string %}selected{% endif %}>{{ k.name }}</option>{% endfor %}</select></label>
+    </div>
+    <fieldset>
+      <legend>Размещение</legend>
+      <div class="fields">
+        <label>Статус<select name="status">{% for key, name in [('draft','Черновик'),('scheduled','В программе'),('cancelled','Отменено')] %}
+        <option value="{{ key }}" {% if key==item.status %}selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>
+        <label>Площадка<select name="room_id"><option value="">Выбрать</option>{% for r in rooms %}<option value="{{ r.id }}" {% if r.id|string==item.room_id|string %}selected{% endif %}>{{ r.name }}</option>{% endfor %}</select></label>
+        <label>Начало<input type="datetime-local" name="start" step="900" value="{{ item.start or '' }}"></label>
+      </div>
+      <p class="muted">Для публикации заполните площадку и начало. Отмена освобождает площадку и комплект и удаляет записи посетителей.</p>
+    </fieldset>
+    <button class="primary" type="submit">Сохранить</button>
+  </form>
+</section>
+{% endblock %}

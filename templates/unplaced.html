@@ -1,0 +1,5 @@
+{% if unplaced %}
+<section class="notice error"><h2>Неразмещённые мероприятия</h2><ul>
+  {% for item in unplaced %}<li><a href="{{ url_for('edit_event',event_id=item.id) }}">{{ item.title }}</a> · {{ item.reasons|join(' · ') }}</li>{% endfor %}
+</ul></section>
+{% endif %}

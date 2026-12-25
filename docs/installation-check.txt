@@ -1,0 +1,30 @@
+Выдержка из журнала успешного полного прогона «Спектра»
+Официальный контейнер Debian, лимиты 2 ядра и 4 ГБ
+Клон из локального тестового Git-репозитория. Пользователь с sudo только для apt-get.
+Первый набор файлов провалил три теста. Установщик автоматически запросил исправление.
+
+Debian 13.7
+1.19.6
+OpenCode подготовил conflicts.py, demo_data.py.
+OpenCode подготовил templates/schedule.html, templates/unplaced.html.
+Ran 12 tests in 3.360s
+OpenCode исправит код и повторит проверку тестами.
+OpenCode подготовил conflicts.py, demo_data.py.
+OpenCode подготовил templates/schedule.html, templates/unplaced.html.
+Ran 12 tests in 3.557s
+OK
+Ran 12 tests in 3.510s
+OK
+Спектр: http://127.0.0.1:8080
+HTTP-фильтр после реальной генерации: OK
+Проверено: format
+Проверено: repair
+Проверено: incomplete
+Проверено: unavailable
+Четыре файла после OpenCode:
+03f4e655738bc6ca5c5c168b17ba99f558e4626b6e38041d4118fa1521803598  conflicts.py
+610eed969ffcc9b6c597f095ea028db471dd67659dd5b84f880433c1784e79eb  demo_data.py
+362def5c9333b5d2a3612ef3bc5d7356364dbb1c87139f726221874581fe8bd9  templates/schedule.html
+906568b0af372e8588b765cec7477b0e19d37a6533cf9a2fbbaf1fe1ab09f1ad  templates/unplaced.html
+
+Контрольные суммы относятся к этому прогону OpenCode. При следующей генерации они могут измениться.
