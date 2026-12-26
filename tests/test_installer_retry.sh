@@ -17,6 +17,11 @@ read -r count < "$SPECTR_COUNTER"
 count=$((count + 1))
 printf '%s\n' "$count" > "$SPECTR_COUNTER"
 prompt="${!#}"
+if [[ "$SPECTR_MODE" == quota ]]; then
+  mkdir -p "$XDG_DATA_HOME/opencode/log"
+  echo 'error="AI_APICallError: Free usage limit reached."' > "$XDG_DATA_HOME/opencode/log/opencode.log"
+  exec sleep 8
+fi
 if [[ "$SPECTR_MODE" == unavailable ]]; then
   exit 8
 fi
@@ -60,3 +65,5 @@ check format 0 3
 check repair 0 4
 check incomplete 1 2
 check unavailable 2 1
+check quota 2 1
+grep -q 'исчерпании бесплатного лимита' "$work/quota.log"

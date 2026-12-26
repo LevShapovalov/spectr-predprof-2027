@@ -1,4 +1,5 @@
 import sqlite3
+from html.parser import HTMLParser
 import tempfile
 import unittest
 from concurrent.futures import ThreadPoolExecutor
@@ -8,6 +9,24 @@ from threading import Barrier
 from app import create_app
 from conflicts import pair_conflicts
 from scheduler import audit, build, placement
+
+
+class FilterOptions(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.options = {}
+        self.field = None
+
+    def handle_starttag(self, tag, attrs):
+        attributes = dict(attrs)
+        if tag == "select":
+            self.field = attributes.get("name")
+        elif tag == "option" and self.field:
+            self.options[self.field, attributes.get("value")] = "selected" in attributes
+
+    def handle_endtag(self, tag):
+        if tag == "select":
+            self.field = None
 
 
 class FestivalTest(unittest.TestCase):
@@ -58,6 +77,17 @@ class FestivalTest(unittest.TestCase):
         filtered = self.client.get("/?room=2&day=2027-06-12").text
         self.assertIn("Лаборатория цвета", filtered)
         self.assertNotIn("Куда исчезает свет?", filtered)
+        options = FilterOptions()
+        options.feed(filtered)
+        self.assertTrue(options.options["room", "2"])
+        self.assertTrue(options.options["day", "2027-06-12"])
+        self.assertFalse(options.options["room", "1"])
+        self.db.execute("UPDATE rooms SET closes='2027-06-13T18:00' WHERE id=1")
+        self.db.execute("UPDATE events SET day='2027-06-13', start='2027-06-13T10:00' WHERE id=1")
+        self.db.commit()
+        second_day = self.client.get("/?day=2027-06-13").text
+        self.assertIn("Куда исчезает свет?", second_day)
+        self.assertNotIn("Лаборатория цвета", second_day)
         self.assertEqual(self.client.get("/organizer").status_code, 302)
         self.login("visitor")
         self.assertEqual(self.client.get("/organizer").status_code, 403)
@@ -148,6 +178,7 @@ class FestivalTest(unittest.TestCase):
 
     def test_move_keeps_booking_and_cancel_releases_resources(self):
         self.login("visitor")
+        self.assertIn('name="slot" value="2027-06-12T10:00|1|45"', self.client.get("/").text)
         self.post("/events/1/booking", {"action":"book"})
         self.post("/logout", {})
         self.login("organizer")
@@ -157,6 +188,14 @@ class FestivalTest(unittest.TestCase):
         visitor = self.app.test_client()
         self.login("visitor", visitor)
         self.assertIn("13:00", visitor.get("/mine").text)
+        late = self.app.test_client()
+        self.post("/register", {"email": "late@example.test", "name": "Гость",
+                                "password": "sample-2027"}, late)
+        response = self.post("/events/1/booking", {"action": "book", "slot": "2027-06-12T10:00|1|45"}, late)
+        self.assertIn("изменилось", response.text)
+        self.assertNotIn("Куда исчезает свет?", late.get("/mine").text)
+        self.assertIn("Вы записаны", self.post("/events/1/booking",
+                      {"action": "book", "slot": "2027-06-12T13:00|1|45"}, late).text)
         self.edit(1, status="cancelled")
         self.assertNotIn("Куда исчезает свет?", visitor.get("/mine").text)
         self.assertEqual(self.db.execute("SELECT count(*) FROM bookings").fetchone()[0], 0)

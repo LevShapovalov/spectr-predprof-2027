@@ -44,6 +44,7 @@
     {% if g.user and g.user.role == 'visitor' and (booked or item.free) %}
     <form method="post" action="{{ url_for('booking',event_id=item.id) }}">
       <input type="hidden" name="_csrf" value="{{ csrf }}">
+      {% if not booked %}<input type="hidden" name="slot" value="{{ item|slot_key }}">{% endif %}
       {% if mine %}<input type="hidden" name="source" value="mine">
       {% else %}{% for name, value in selection.items() %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}{% endif %}
       <button type="submit" class="{{ 'secondary' if booked else 'primary' }}" name="action" value="{{ 'cancel' if booked else 'book' }}">

@@ -40,7 +40,7 @@ done
     printf -v prompt '%s\nRequested paths: %s\n%s\n%s' "$instruction" "$*" "$contract" "$guidance"
     echo "OpenCode готовит $*: $model"
     if ! OPENCODE_CONFIG="$stage/agent/opencode.json" OPENCODE_DISABLE_AUTOUPDATE=1 \
-      opencode run --pure --agent spectr-writer --model "$model" "$prompt" </dev/null > response.txt; then
+      "$project/.venv/bin/python" "$project/agent/run_model.py" "$model" "$prompt" > response.txt; then
       echo "Вызов OpenCode завершился ошибкой." >&2
       return 2
     fi

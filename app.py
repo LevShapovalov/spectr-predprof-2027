@@ -37,9 +37,14 @@ def filters(values):
             if values.get(key) and len(values[key]) <= 20}
 
 
+def slot_key(event):
+    return f"{event['start']}|{event['room_id']}|{event['duration']}"
+
+
 def create_app(db_path=None, secret=None):
     app = Flask(__name__)
     app.jinja_env.filters["ru_date"] = russian_date
+    app.jinja_env.filters["slot_key"] = slot_key
     path = Path(db_path or os.environ.get("FESTIVAL_DB", ROOT / "instance/festival.sqlite3"))
     path.parent.mkdir(parents=True, exist_ok=True)
     if secret is None:
@@ -270,7 +275,7 @@ def create_app(db_path=None, secret=None):
         register = request.path == "/register"
         selected = request.args.get("event", type=int)
         event = db().execute(
-            "SELECT id, title, start FROM events WHERE id=? AND status='scheduled'",
+            "SELECT * FROM events WHERE id=? AND status='scheduled'",
             (selected,)).fetchone() if selected and 0 < selected < 2**63 else None
         target = request.args.get("target")
         if request.method == "POST":
@@ -301,9 +306,23 @@ def create_app(db_path=None, secret=None):
                 role = "visitor" if register else user["role"]
                 if (target, role) in (("mine", "visitor"), ("organizer", "organizer")):
                     return redirect(url_for(target))
-                if event and role == "visitor":
-                    flash("Вы вошли. Подтвердите запись на выбранное событие.", "success")
-                    return redirect(url_for("schedule", **filters(request.args),
+                if selected and role == "visitor":
+                    if not event:
+                        flash("Выбранное событие снято с расписания.", "error")
+                        return redirect(url_for("schedule"))
+                    selection = filters(request.args)
+                    for key, field in (("day", "day"), ("room", "room_id"), ("kind", "kind")):
+                        if selection.get(key) != str(event[field]):
+                            selection.pop(key, None)
+                    if db().execute("SELECT 1 FROM bookings WHERE event_id=? AND user_id=?",
+                                    (selected, user_id)).fetchone():
+                        return redirect(url_for("mine", _anchor=f"event-{selected}"))
+                    if booking_count(selected) >= event["seats"]:
+                        flash("На выбранное событие уже нет мест.", "error")
+                        selection.pop("free", None)
+                    else:
+                        flash("Проверьте время и площадку, затем подтвердите запись.", "success")
+                    return redirect(url_for("schedule", **selection,
                                             _anchor=f"event-{event['id']}"))
                 return redirect(url_for("schedule"))
             except sqlite3.IntegrityError:
@@ -342,6 +361,9 @@ def create_app(db_path=None, secret=None):
                 elif action == "book":
                     if event["status"] != "scheduled":
                         raise ValueError("Запись доступна только на запланированные мероприятия.")
+                    if "slot" in request.form and request.form["slot"] != slot_key(event):
+                        flash(f"Расписание «{event['title']}» изменилось. Проверьте новые условия и подтвердите запись.", "error")
+                        return redirect(url_for("schedule", day=event["day"], room=event["room_id"]))
                     if conn.execute("SELECT 1 FROM bookings WHERE event_id=? AND user_id=?", key).fetchone():
                         raise ValueError("Вы уже записаны.")
                     if booking_count(event_id) >= event["seats"]:

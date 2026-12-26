@@ -1,6 +1,15 @@
 #!/usr/bin/env bash
 # Запуск из клона или через ./install.sh https://host/team/spectr.git.
 set -euo pipefail
+target="${FESTIVAL_INSTALL_DIR:-$PWD/spectr-install}"
+if [[ "$#" == 1 && "$1" == "--resume" ]]; then
+  if [[ ! -f "$target/.agent-cli/prepared" ]]; then
+    echo "Нет подготовленной установки в $target." >&2
+    exit 2
+  fi
+  cd "$target"
+  exec bash agent/finish.sh
+fi
 prepare_only=false
 if [[ "${1:-}" == "--prepare-only" ]]; then
   prepare_only=true
@@ -11,9 +20,11 @@ if (( $# > 1 )); then
   exit 2
 fi
 source_dir="$(cd "$(dirname "$0")" && pwd)"
-target="${FESTIVAL_INSTALL_DIR:-$PWD/spectr-install}"
 if [[ -e "$target" ]]; then
   echo "Папка уже существует: $target. Выберите новую через FESTIVAL_INSTALL_DIR." >&2
+  if [[ -f "$target/.agent-cli/prepared" ]]; then
+    echo "Чтобы продолжить установку, выполните bash install.sh --resume" >&2
+  fi
   exit 2
 fi
 case "$(uname -m)" in
@@ -47,19 +58,10 @@ tar -xOzf "$archive" opencode > .agent-cli/bin/opencode
 chmod 0755 .agent-cli/bin/opencode
 rm -f -- "$archive"
 trap - EXIT
-export PATH="$PWD/.agent-cli/bin:$PATH"
-# Изоляция настроек и истории OpenCode от пользовательского профиля.
-export XDG_CONFIG_HOME="$PWD/.opencode-runtime/config"
-export XDG_DATA_HOME="$PWD/.opencode-runtime/data"
-export XDG_STATE_HOME="$PWD/.opencode-runtime/state"
-export XDG_CACHE_HOME="$PWD/.opencode-runtime/cache"
-opencode --version
+git rev-parse HEAD > .agent-cli/prepared
 if [[ "$prepare_only" == true ]]; then
   .venv/bin/python -m unittest discover -s tests -v
   echo "Подготовка проверена. Исходники: $PWD"
   exit 0
 fi
-timeout 900 bash agent/generate.sh
-.venv/bin/python -m unittest discover -s tests -v
-.venv/bin/python app.py --demo
-exec .venv/bin/python app.py --port "${FESTIVAL_PORT:-8000}"
+exec bash agent/finish.sh
