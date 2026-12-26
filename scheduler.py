@@ -225,7 +225,7 @@ def refine(result, order, options, pinned):
             placements[identity] = slot
     return list(placements.values())
 
-def build(events, rooms, kits, protocols, pinned=(), optimized=True):
+def build(events, rooms, kits, protocols, pinned=(), optimized=True, *, comparison=None):
     """Сохраняет закреплённые слоты и возвращает новые слоты с отказами."""
     pinned = tuple(pinned)
     intervals_by_shape = {}
@@ -264,6 +264,13 @@ def build(events, rooms, kits, protocols, pinned=(), optimized=True):
             -len(items), sum(slot["waste"] for slot in items)))
         result = refine(result, (event["id"] for event in constrained_order),
                         compact_options, pinned)
+
+    if comparison is not None:
+        for label, slots in (("base", baseline), ("plan", result)):
+            comparison[label] = {
+                "placed": len(slots),
+                "reserve": sum(slot["waste"] for slot in slots),
+            }
 
     placed_ids = {slot["id"] for slot in result}
     occupied = Occupancy(chain(pinned, result))

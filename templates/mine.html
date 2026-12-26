@@ -1,16 +1,11 @@
 {% extends "base.html" %}
+{% import "program.html" as ui with context %}
 {% block title %}Мои записи{% endblock %}
 {% block content %}
 <h1 class="page-title">Мои записи</h1>
-{% for item in items %}
-<article class="event-row">
-  <div class="event-time">{{ item.start[11:] }}</div>
-  <div class="event-copy"><p class="event-meta">{{ item.day[8:] }}.{{ item.day[5:7] }}.{{ item.day[:4] }} · {{ item.room }}</p><h3>{{ item.title }}</h3></div>
-  <form class="event-action" method="post" action="{{ url_for('booking',event_id=item.id) }}">
-    <input type="hidden" name="_csrf" value="{{ csrf }}"><input type="hidden" name="source" value="mine">
-    <button class="secondary" name="action" value="cancel">Отменить запись</button>
-  </form>
-</article>
+{% for day, events in items|groupby('day') %}
+  {{ ui.date_rule(day) }}
+  {% for item in events %}{{ ui.event_row(item, mine=True) }}{% endfor %}
 {% else %}
 <div class="panel empty">У вас пока нет записей. <a href="{{ url_for('schedule') }}">Открыть программу</a></div>
 {% endfor %}

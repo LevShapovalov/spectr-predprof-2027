@@ -3,24 +3,44 @@
 {% block content %}
 <div class="section-head">
   <h1 class="page-title">Панель организатора</h1>
-  <a class="button primary" href="{{ url_for('edit_event') }}">Добавить мероприятие</a>
+  <a class="button primary" href="{{ url_for('edit_event') }}">{{ icon('plus') }}Добавить мероприятие</a>
 </div>
 <div class="toolbar">
   {% for key, names in catalog.items() %}<a class="button secondary" href="{{ url_for('edit_catalog',table=key) }}">{{ names[0] }}</a>{% endfor %}
-  <form method="post" action="{{ url_for('plan') }}">
-    <input type="hidden" name="_csrf" value="{{ csrf }}"><button class="primary">Разместить черновики</button>
-  </form>
 </div>
+{% if pending %}
+<section class="plan">
+  <div>
+    <h2>Предпросмотр расписания</h2>
+    <p>Приоритет получают варианты с большим числом событий. При равенстве выбираем залы с меньшим резервом мест.</p>
+  </div>
+  <form method="post" action="{{ url_for('plan') }}">
+    <input type="hidden" name="_csrf" value="{{ csrf }}">
+    <button class="primary">Разместить черновики</button>
+  </form>
+  <div class="comparison">
+    {% for key, title in [('base','Базовый вариант'),('plan','После оптимизации')] %}
+      {% set metric = comparison[key] %}
+      <div><strong>{{ title }}</strong><span>{{ metric.placed }} из {{ pending }} · резерв мест {{ metric.reserve }}</span>
+        <progress max="{{ pending }}" value="{{ metric.placed }}" aria-label="{{ title }}"></progress>
+      </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
 {% include "unplaced.html" %}
 <div class="table-wrap">
 <table>
 <thead><tr><th>Мероприятие</th><th>Статус</th><th>Площадка и время</th><th>Записано</th><th>Действия</th></tr></thead>
 <tbody>
 {% for item in items %}
-<tr><td><strong>{{ item.title }}</strong></td>
-<td><span class="status {{ 'good' if item.status=='scheduled' else '' }}">{{ {'draft':'Черновик','scheduled':'В программе','cancelled':'Отменено'}[item.status] }}</span></td>
-<td>{% if item.start %}{{ item.room }} · {{ item.start|replace('T',' ') }}{% else %}—{% endif %}</td>
-<td>{{ item.booked }} / {{ item.seats }}</td>
+<tr><td data-label="Мероприятие"><strong>{{ item.title }}</strong></td>
+<td data-label="Статус"><span class="status {{ 'good' if item.status=='scheduled' else '' }}">{{ {'draft':'Черновик','scheduled':'В программе','cancelled':'Отменено'}[item.status] }}</span></td>
+<td data-label="Площадка и время">
+  {% set slot = preview.get(item.id, item) %}
+  {% if slot.start %}{{ slot.room }}<br><small>{% if item.id in preview %}План · {% endif %}{{ slot.day|ru_date }}, {{ slot.start[11:] }}</small>{% else %}—{% endif %}
+</td>
+<td data-label="Записано">{{ item.booked }} / {{ item.seats }}</td>
 <td><a href="{{ url_for('edit_event',event_id=item.id) }}">Редактировать</a></td></tr>
 {% else %}<tr><td colspan="5">Программа пока пуста.</td></tr>{% endfor %}
 </tbody>

@@ -1,0 +1,66 @@
+{% from 'icons.html' import icon %}
+{% macro festival(days) %}
+<section class="hero">
+  <h1>Фестиваль<br> науки <span>«Спектр»</span></h1>
+  <p>{% if days %}<span>{{ icon('calendar') }}{{ days[0]|ru_date }}{% if days|length > 1 %} — {{ days[-1]|ru_date }}{% endif %}</span>{% endif %}
+    <span>{{ icon('pin') }}Москва</span></p>
+</section>
+{% endmacro %}
+
+{% macro heading(count, available) %}
+<div class="schedule-head">
+  <h2 id="schedule-title">Программа<sup id="count" aria-live="polite">{{ count }}</sup></h2>
+  <label class="switch"><input type="checkbox" role="switch" name="free" value="1" {% if available %}checked{% endif %}>Только со свободными местами</label>
+</div>
+{% endmacro %}
+
+{% macro formats(kind) %}
+<div class="formats" role="group" aria-label="Формат">
+  {% for key, title in [('', 'Все'), ('talk', 'Лекции'), ('lab', 'Практикумы')] %}
+  <label><input type="radio" name="kind" value="{{ key }}" {% if kind==key %}checked{% endif %}><span>{{ title }}</span></label>
+  {% endfor %}
+</div>
+{% endmacro %}
+
+{% macro dropdown(name, label, symbol) %}
+<label class="dropdown">{{ icon(symbol) }}<select name="{{ name }}" aria-label="{{ label }}">{{ caller() }}</select>{{ icon('down') }}</label>
+{% endmacro %}
+
+{% macro date_rule(day) %}
+<h3 class="date-rule"><time datetime="{{ day }}">{{ day|ru_date(true) }}</time></h3>
+{% endmacro %}
+
+{% macro event_row(item, mine=False) %}
+<article class="event-row" id="event-{{ item.id }}">
+  <div class="event-time"><time datetime="{{ item.start }}">{{ item.start[11:] }}</time><span>до {{ item.end[11:] }}</span></div>
+  <img class="topic" alt="" loading="lazy" src="{{ url_for('static',filename='topic-' ~ ((item.id-1)%6+1) ~ '.webp') }}">
+  <div class="event-copy">
+    <p class="event-meta"><strong>{{ 'Практикум' if item.kind=='lab' else 'Лекция' }}</strong><span>{{ icon('pin') }}{{ item.room }}</span></p>
+    <h3>{{ item.title }}</h3>
+    <p>{{ item.description }}</p>
+  </div>
+  <div class="event-action">
+    {% set booked = mine or item.booked %}
+    {% if g.user and g.user.role == 'visitor' and (booked or item.free) %}
+    <form method="post" action="{{ url_for('booking',event_id=item.id) }}">
+      <input type="hidden" name="_csrf" value="{{ csrf }}">
+      {% if mine %}<input type="hidden" name="source" value="mine">
+      {% else %}{% for name, value in selection.items() %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}{% endif %}
+      <button type="submit" class="{{ 'secondary' if booked else 'primary' }}" name="action" value="{{ 'cancel' if booked else 'book' }}">
+        {% if booked %}Отменить запись{% else %}Записаться {{ icon('arrow') }}{% endif %}
+      </button>
+    </form>
+    {% elif not g.user and item.free %}
+    <a class="button primary" href="{{ url_for('login', event=item.id, **selection) }}">Записаться {{ icon('arrow') }}</a>
+    {% elif g.user and g.user.role == 'organizer' %}
+    <a class="button secondary" href="{{ url_for('edit_event',event_id=item.id) }}">Редактировать</a>
+    {% endif %}
+    {% if booked %}<span class="good">Вы записаны</span>
+    {% else %}<span>{{ item.free ~ ' из ' ~ item.seats ~ ' мест свободно' if item.free else 'Мест нет' }}</span>{% endif %}
+  </div>
+</article>
+{% endmacro %}
+
+{% macro empty() %}
+<div class="panel empty">Подходящих событий пока нет. <a href="{{ url_for('schedule') }}">Сбросить фильтры</a></div>
+{% endmacro %}

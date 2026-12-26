@@ -1,0 +1,9 @@
+<svg viewBox="0 0 28 28" xmlns="http://www.w3.org/2000/svg">
+  <rect width="28" height="28" rx="6" fill="#040b15"/>
+  <g fill="none" stroke="#35f0da" stroke-width="1.45">
+    <ellipse id="orbit" cx="14" cy="14" rx="12" ry="5"/>
+    <use href="#orbit" transform="rotate(60 14 14)"/>
+    <use href="#orbit" transform="rotate(120 14 14)"/>
+    <circle cx="14" cy="14" r="1.5" fill="#35f0da"/>
+  </g>
+</svg>

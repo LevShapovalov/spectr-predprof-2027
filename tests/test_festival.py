@@ -47,6 +47,11 @@ class FestivalTest(unittest.TestCase):
     def test_schedule_filter_and_roles(self):
         full = self.client.get("/").text
         self.assertIn("Куда исчезает свет?", full)
+        for control in ('name="day"', 'name="room"', 'name="kind"', 'name="free"',
+                        'id="results"', 'id="event-2"', 'class="filters"'):
+            self.assertIn(control, full)
+        self.assertNotIn("Лаборатория цвета", self.client.get("/?kind=talk").text)
+        self.assertIn("Сбросить фильтры", self.client.get("/?room=1&kind=lab").text)
         filtered = self.client.get("/?room=2&day=2027-06-12").text
         self.assertIn("Лаборатория цвета", filtered)
         self.assertNotIn("Куда исчезает свет?", filtered)
@@ -75,6 +80,7 @@ class FestivalTest(unittest.TestCase):
         self.db.commit()
         self.login("visitor")
         self.post("/events/1/booking", {"action":"book"})
+        self.assertNotIn("Куда исчезает свет?", self.client.get("/?free=1").text)
         newcomer = self.app.test_client()
         signup = {"email":"new@example.test", "password":"sample-2027", "name":"Пример",
                   "role":"organizer"}
@@ -206,7 +212,12 @@ class FestivalTest(unittest.TestCase):
                 events = [dict(id=i, title=f"Событие {i}", day=day, kind="talk",
                                duration=duration, seats=seats, kit_id=kit, protocol_id=None)
                           for i, (duration, seats, kit) in enumerate(event_specs, 1)]
-                slots, missed = build(events, rooms, kits, {})
+                comparison = {}
+                slots, missed = build(events, rooms, kits, {}, comparison=comparison)
+                base, _ = build(events, rooms, kits, {}, optimized=False)
+                self.assertEqual(comparison["base"], {"placed": len(base),
+                                                      "reserve": sum(s["waste"] for s in base)})
+                self.assertEqual(comparison["plan"], {"placed": len(events), "reserve": waste})
                 self.assertEqual(missed, [])
                 self.assertEqual(len(slots), len(events))
                 self.assertEqual(sum(slot["waste"] for slot in slots), waste)

@@ -6,3 +6,4 @@ instance/
 .agent-cli/
 .opencode-runtime/
 spectr-install/
+spectr-source.zip

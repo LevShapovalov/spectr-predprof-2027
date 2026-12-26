@@ -29,12 +29,12 @@ pdfmetrics.registerFont(TTFont("Body", str(REGULAR)))
 pdfmetrics.registerFont(TTFont("Bold", str(BOLD)))
 pdfmetrics.registerFontFamily("Body", normal="Body", bold="Bold")
 
-INK = colors.HexColor("#132c21")
-PINE = colors.HexColor("#27573d")
-MUTE = colors.HexColor("#4b6355")
-LINE = colors.HexColor("#ccd8ce")
-PANEL = colors.HexColor("#eef4ea")
-LIME = colors.HexColor("#d6ea9c")
+INK = colors.HexColor("#0b1b30")
+PINE = colors.HexColor("#066260")
+MUTE = colors.HexColor("#405871")
+LINE = colors.HexColor("#c6d6df")
+PANEL = colors.HexColor("#eff6fa")
+LIME = colors.HexColor("#87ecdc")
 ORANGE = colors.HexColor("#a45a2e")
 WIDTH = 491
 STYLES = {
@@ -114,7 +114,7 @@ def booking_bpmn():
 
 def components():
     d = Drawing(WIDTH, 128)
-    box(d, 1, 40, 103, 43, "«client» Браузер", "HTML + CSS")
+    box(d, 1, 40, 103, 43, "«client» Браузер", "HTML · CSS · JS")
     box(d, 151, 40, 130, 43, "«component» Flask", "app.py · Jinja")
     box(d, 341, 81, 148, 38, "«component» Планировщик", "scheduler.py · conflicts.py")
     box(d, 341, 8, 148, 38, "«database» SQLite", "schema.sql")
@@ -227,7 +227,7 @@ def cover_rows(details):
             address = urlparse(value)
             if address.scheme != "https" or not address.hostname:
                 raise ValueError(f"В поле {key} нужна ссылка HTTPS.")
-            value = p(f"<link href={quoteattr(value)} color='#27573d'>"
+            value = p(f"<link href={quoteattr(value)} color='#066260'>"
                       f"{escape(value)}</link>", "cell")
         rows.append([label_text, value or "______________________________________"])
     return rows
@@ -260,18 +260,18 @@ def main():
     report = SimpleDocTemplate(str(args.output or ROOT / "technical-report.pdf"), pagesize=A4, leftMargin=52,
                                rightMargin=52, topMargin=50, bottomMargin=58,
                                title="Спектр — технический отчёт", author="Проект Спектр")
-    hero = Image(str(ROOT.parent / "static/prism.jpg"), width=491, height=164)
+    hero = Image(str(ROOT.parent / "static/luna.webp"), width=491, height=164)
     pages = [
         p("МОСКОВСКАЯ ПРЕДПРОФЕССИОНАЛЬНАЯ ОЛИМПИАДА", "meta"), Spacer(1,21), hero,
         Spacer(1,30), p("Спектр", "h1"), Spacer(1,12),
-        p("Система управления научным фестивалем", "h"),
+        p("Система управления фестивалем", "h"),
         p("Практика «Информационные технологии» · Командный кейс № 1 · 2026/27"),
         Spacer(1,29),
         grid(cover, [200,291]),
         PageBreak(),
         p("Роли и бизнес-процесс","h"),
         p("<b>Организатор</b> редактирует справочники и программу, формирует расписание, "
-          "проверяет причины отказов, переносит и отменяет мероприятия."),
+          "сравнивает базовый и улучшенный планы до публикации, переносит и отменяет события."),
         p("<b>Посетитель</b> создаёт аккаунт, выбирает событие и управляет своими записями. "
           "Гостю доступна опубликованная программа."),
         p("Научный практикум", "sub"),
@@ -290,7 +290,7 @@ def main():
         PageBreak(),
         p("Архитектура и данные","h"),
         p("Python и Flask дают серверную маршрутизацию, шаблоны и проверку прав в одном "
-          "процессе. Jinja формирует HTML, поэтому достаточно браузера. SQLite хранит проект "
+          "процессе. Jinja формирует HTML, а JavaScript обновляет список при смене фильтров. SQLite хранит проект "
           "одним файлом, обеспечивает связи и транзакции. Waitress запускает WSGI-приложение."),
         p("UML · компоненты","sub"), components(),
         p("ER · сущности и кратности","sub"), er(),
@@ -372,7 +372,7 @@ def main():
         p("Воспроизведение", "sub"),
         p("Выполните python -m unittest discover -s tests -v и python benchmark.py из "
           "окружения с установленными зависимостями. На странице программы проверьте "
-          "фильтр лаборатории и даты. Подробная последовательность для записи ролика "
+          "отбор по дате, площадке, формату и свободным местам. Подробная последовательность для записи ролика "
           "находится в docs/defense.md."),
         p("OpenCode при установке","sub"),
         p("install.sh готовит отдельную рабочую копию и запускает CLI бесплатной модели. "
@@ -382,11 +382,11 @@ def main():
           "один повтор. Отдельные сценарии проверяют восстановление и остановку после отказа."),
         p("Полный запуск проверен в Debian 13.7 с лимитами 2 ядра и 4 ГБ. "
           "OpenCode 1.19.6 и DeepSeek V4.1 Flash Free сгенерировали четыре файла. "
-          "После автоматического исправления дважды прошли все 12 тестов. Приложение запустилось и ответило на HTTP-запрос "
+          "Все 12 тестов прошли дважды. Приложение запустилось и ответило на HTTP-запрос "
           "с фильтром расписания. Контрольные строки приведены в docs/installation-check.txt.", "small"),
         p("Источник","sub"),
         p('<link href="https://cloud.predprof.olimpiada.ru/index.php/s/ZdnYi8WKtQ4TDiD" '
-          'color="#27573d">Задание кейса № 1 «Система управления фестивалем»</link>',"small"),
+          'color="#066260">Задание кейса № 1 «Система управления фестивалем»</link>',"small"),
     ]
     report.build(pages, onFirstPage=footer, onLaterPages=footer)
 

@@ -25,19 +25,14 @@ case "$(uname -m)" in
     checksum=8443113b3f3dfebf8b0fa91c4377e5519a62b9231732d9344a5df001e4a852b3 ;;
   *) echo "Поддерживаются Linux x86_64 и ARM64." >&2; exit 2 ;;
 esac
-sudo apt-get -q update
-sudo apt-get -qy install --no-install-recommends ca-certificates curl git python3 python3-venv
-repo="${1:-$(git -C "$source_dir" remote get-url origin 2>/dev/null || true)}"
-if [[ -n "$repo" ]]; then
-  git clone -- "$repo" "$target"
-else
-  echo "Локальная копия исходников. Для скачивания из репозитория передайте его URL."
-  mkdir -p "$target"
-  tar -C "$source_dir" --exclude=__pycache__ -cf - \
-    .opencode agent templates static tests docs .gitignore README.md requirements.txt \
-    app.py scheduler.py conflicts.py demo_data.py schema.sql install.sh benchmark.py \
-    | tar -C "$target" -xf -
+package_manager=apt
+if sudo -n -l /usr/bin/apt-get >/dev/null 2>&1; then
+  package_manager=apt-get
 fi
+sudo "$package_manager" -q update
+sudo "$package_manager" -qy install --no-install-recommends ca-certificates curl git python3 python3-venv
+repo="${1:-$(git -C "$source_dir" remote get-url origin 2>/dev/null || true)}"
+git clone -- "${repo:-https://github.com/LevShapovalov/spectr-predprof-2027.git}" "$target"
 cd "$target"
 python3 -m venv .venv
 .venv/bin/python -m pip install --disable-pip-version-check -r requirements.txt

@@ -4,6 +4,7 @@ import re
 import secrets
 import sqlite3
 from contextlib import contextmanager
+from datetime import date
 from functools import wraps
 from pathlib import Path
 
@@ -20,10 +21,25 @@ ENTITIES = {
     "kits": ("Комплекты", "Комплект"),
     "protocols": ("Протоколы", "Протокол"),
 }
+MONTHS = ("января", "февраля", "марта", "апреля", "мая", "июня",
+          "июля", "августа", "сентября", "октября", "ноября", "декабря")
+WEEKDAYS = ("понедельник", "вторник", "среда", "четверг", "пятница", "суббота", "воскресенье")
+
+
+def russian_date(value, weekday=False):
+    day = date.fromisoformat(value)
+    label = f"{day.day} {MONTHS[day.month - 1]}"
+    return f"{label}, {WEEKDAYS[day.weekday()]}" if weekday else f"{label} {day.year}"
+
+
+def filters(values):
+    return {key: values[key] for key in ("day", "room", "kind", "free")
+            if values.get(key) and len(values[key]) <= 20}
 
 
 def create_app(db_path=None, secret=None):
     app = Flask(__name__)
+    app.jinja_env.filters["ru_date"] = russian_date
     path = Path(db_path or os.environ.get("FESTIVAL_DB", ROOT / "instance/festival.sqlite3"))
     path.parent.mkdir(parents=True, exist_ok=True)
     if secret is None:
@@ -97,7 +113,7 @@ def create_app(db_path=None, secret=None):
             @wraps(func)
             def guarded(*args, **kwargs):
                 if g.user is None:
-                    return redirect(url_for("login"))
+                    return redirect(url_for("login", target=request.endpoint))
                 if g.user["role"] != role:
                     abort(403, "Эта операция недоступна для вашей роли.")
                 return func(*args, **kwargs)
@@ -222,6 +238,10 @@ def create_app(db_path=None, secret=None):
     def schedule():
         room_filter = request.args.get("room", "")
         day_filter = request.args.get("day", "")
+        kind = request.args.get("kind", "")
+        if kind not in ("lab", "talk"):
+            kind = ""
+        available = request.args.get("free") == "1"
         rows = db().execute(
             """SELECT e.*, r.name AS room,
                       e.seats-(SELECT count(*) FROM bookings b WHERE b.event_id=e.id) AS free,
@@ -238,14 +258,21 @@ def create_app(db_path=None, secret=None):
             day_filter = ""
         items = [dict(row, end=finish(row, row["start"])) for row in rows
                  if (not day_filter or row["day"] == day_filter) and
-                    (not room_filter or str(row["room_id"]) == room_filter)]
+                    (not room_filter or str(row["room_id"]) == room_filter) and
+                    (not kind or row["kind"] == kind) and (not available or row["free"])]
         return render_template("schedule.html", items=items, rooms=room_options, days=days,
+                               kind=kind, available=available, selection=filters(request.args),
                                room_filter=room_filter, day_filter=day_filter)
 
     @app.route("/login", methods=["GET", "POST"])
     @app.route("/register", endpoint="register", methods=["GET", "POST"])
     def login():
         register = request.path == "/register"
+        selected = request.args.get("event", type=int)
+        event = db().execute(
+            "SELECT id, title, start FROM events WHERE id=? AND status='scheduled'",
+            (selected,)).fetchone() if selected and 0 < selected < 2**63 else None
+        target = request.args.get("target")
         if request.method == "POST":
             try:
                 email = request.form.get("email", "").strip().lower()
@@ -271,12 +298,20 @@ def create_app(db_path=None, secret=None):
                     user_id = user["id"]
                 session.clear()
                 session["user_id"] = user_id
+                role = "visitor" if register else user["role"]
+                if (target, role) in (("mine", "visitor"), ("organizer", "organizer")):
+                    return redirect(url_for(target))
+                if event and role == "visitor":
+                    flash("Вы вошли. Подтвердите запись на выбранное событие.", "success")
+                    return redirect(url_for("schedule", **filters(request.args),
+                                            _anchor=f"event-{event['id']}"))
                 return redirect(url_for("schedule"))
             except sqlite3.IntegrityError:
                 flash("Учётная запись с этим адресом уже существует.", "error")
             except ValueError as exc:
                 flash(str(exc), "error")
-        return render_template("login.html", register=register)
+        return render_template("login.html", register=register, event=event,
+                               next_args=dict(filters(request.args), event=selected, target=target))
 
     @app.post("/logout")
     def logout():
@@ -291,7 +326,7 @@ def create_app(db_path=None, secret=None):
                JOIN rooms r ON r.id=e.room_id WHERE b.user_id=? ORDER BY e.start""",
             (g.user["id"],),
         ).fetchall()
-        return render_template("mine.html", items=rows)
+        return render_template("mine.html", items=[dict(row, end=finish(row, row["start"])) for row in rows])
 
     @app.post("/events/<int:event_id>/booking")
     @requires("visitor")
@@ -319,8 +354,9 @@ def create_app(db_path=None, secret=None):
                     abort(400)
         except ValueError as exc:
             flash(str(exc), "error")
-        endpoint = "mine" if request.form.get("source") == "mine" else "schedule"
-        return redirect(url_for(endpoint))
+        if request.form.get("source") == "mine":
+            return redirect(url_for("mine"))
+        return redirect(url_for("schedule", **filters(request.form)))
 
     @app.get("/organizer")
     @requires("organizer")
@@ -332,11 +368,16 @@ def create_app(db_path=None, secret=None):
         )]
         pending = [event for event in events if event["status"] == "draft"]
         unplaced = []
+        comparison = {}
+        preview = {}
         if pending:
             rooms = by_id("rooms")
-            _, unplaced = build(pending, list(rooms.values()), by_id("kits"),
-                                by_id("protocols"), scheduled_slots(events, rooms))
-        return render_template("organizer.html", items=events, unplaced=unplaced)
+            slots, unplaced = build(pending, list(rooms.values()), by_id("kits"),
+                                    by_id("protocols"), scheduled_slots(events, rooms),
+                                    comparison=comparison)
+            preview = {slot["id"]: dict(slot, room=rooms[slot["room_id"]]["name"]) for slot in slots}
+        return render_template("organizer.html", items=events, unplaced=unplaced,
+                               preview=preview, comparison=comparison, pending=len(pending))
 
     @app.post("/organizer/plan")
     @requires("organizer")
@@ -426,7 +467,7 @@ def create_app(db_path=None, secret=None):
                 flash("Запись сохранена.", "success")
                 return redirect(url_for("edit_catalog", table=table))
             except (ValueError, sqlite3.IntegrityError) as exc:
-                item.update(request.form)
+                item = request.form.to_dict()
                 flash("Такое название уже используется." if isinstance(exc, sqlite3.IntegrityError)
                       else str(exc), "error")
         return render_template("catalog.html", table=table, item=item, item_id=item_id,
