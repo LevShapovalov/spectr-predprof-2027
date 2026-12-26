@@ -31,3 +31,22 @@ HTTP-фильтр после реальной генерации: OK
 d1aeb25913264196b922232c750c1fc40d70a716642c17984b47376736e8f403  demo_data.py
 de7539bd9c19a00216309e40ba22922353c91f5ee64d4457d80ee2f245364c00  templates/schedule.html
 d39ef2d9fac184e2ad926949be004fbdeb5e7ec0a21a3ccc254aec53f2c15842  templates/unplaced.html
+
+Контрольный прогон 8649aba после выделения данных в agent/fixtures.json
+https://github.com/LevShapovalov/spectr-predprof-2027/commit/8649aba
+Debian 13.7 ARM64, 2 ядра, 4 ГБ, пользователь с sudo только для apt.
+Команды в исходной папке
+bash install.sh --prepare-only
+Ran 12 tests in 4.107s
+OK
+Подготовка проверена. Исходники: /home/demo/spectr-install
+bash install.sh --resume
+1.19.6
+OpenCode готовит conflicts.py demo_data.py: opencode/deepseek-v4.1-flash-free
+OpenCode сообщил об исчерпании бесплатного лимита. Дождитесь его восстановления.
+Вызов OpenCode завершился ошибкой.
+Повтор из исходной папки: bash install.sh --resume
+
+Проверены отсутствие изменений в отслеживаемых файлах и наличие маркера подготовки.
+Пять контролируемых сценариев прошли: format, repair, incomplete, unavailable, quota.
+Реальная генерация и запуск сервера в этой попытке остановились на лимите.

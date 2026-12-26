@@ -149,7 +149,7 @@ def record_deficit(db_path):
 
 
 def install_frame(path):
-    text = path.read_text(encoding="utf-8")
+    text = path.read_text(encoding="utf-8").split("Контрольные суммы SHA-256", 1)[0]
     assert text.count("Ran 12 tests") >= 2
     assert "HTTP-фильтр после реальной генерации: OK" in text
     lines = ["$ bash install.sh"]
