@@ -12,6 +12,10 @@ Export DEMO_DAY = "2027-06-12" and seed(db, password_hash, days=DEMO_DAY). Use t
 
 Rooms: 1 Большой зал, 120, regular; 2 Лаборатория света, 24, lab; 3 Малый лекторий, 36, regular.
 Kits: 1 Набор оптики; 2 Набор микроскопии.
+For EVERY room and EVERY kit set opens = days + "T09:00" and closes = days + "T18:00".
+Use the literal T separator and minute precision for every timestamp, including event.start.
+Example for the first scheduled event: day="2027-06-12", start="2027-06-12T10:00".
+The scheduler compares timestamps as strings. A space instead of T, time-only values or appended seconds break availability checks.
 Protocols: 1 Оптика (approved); 2 Микроскопия (approved); 3 Опыт с поляризацией (not approved). Provide relevant preparation checklists.
 Events:
 1 Куда исчезает свет? / talk / 45 min / 75 seats / scheduled in room 1 at 10:00.

@@ -45,6 +45,9 @@ class FestivalTest(unittest.TestCase):
         return self.post(f"/organizer/events/{event_id}", {**data, **changes})
 
     def test_schedule_filter_and_roles(self):
+        for table in ("rooms", "kits"):
+            windows = self.db.execute(f"SELECT DISTINCT opens,closes FROM {table}").fetchall()
+            self.assertEqual(windows, [("2027-06-12T09:00", "2027-06-12T18:00")])
         full = self.client.get("/").text
         self.assertIn("Куда исчезает свет?", full)
         for control in ('name="day"', 'name="room"', 'name="kind"', 'name="free"',
