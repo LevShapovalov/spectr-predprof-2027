@@ -48,7 +48,14 @@ FESTIVAL_DB="$rehearsal/deficit.db" .venv/bin/python app.py --port 8043
 
 ## Титульный лист для подачи
 
-Сохраните JSON со сведениями команды вне каталога проекта и укажите отдельный путь к PDF.
+На Mac после запуска демоверсии откройте терминал в папке проекта. Следующие команды установят ReportLab и предложат ввести сведения команды. Готовый PDF появится на рабочем столе.
+
+```sh
+.venv/bin/python -m pip install reportlab
+.venv/bin/python docs/build_report.py --interactive --output ~/Desktop/Spectr.pdf
+```
+
+Для повторной сборки можно сохранить JSON со сведениями команды вне каталога проекта и указать отдельный путь к PDF.
 
 ```json
 {

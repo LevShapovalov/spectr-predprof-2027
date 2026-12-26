@@ -235,15 +235,24 @@ def cover_rows(details):
 
 def main():
     cli = argparse.ArgumentParser(description="Сборка технического отчёта «Спектра»")
-    cli.add_argument("--team-json", type=Path, help="JSON со сведениями для титульного листа")
+    source = cli.add_mutually_exclusive_group()
+    source.add_argument("--team-json", type=Path, help="JSON со сведениями для титульного листа")
+    source.add_argument("--interactive", action="store_true", help="Заполнить титульный лист в терминале")
     cli.add_argument("--output", type=Path, help="выходной файл PDF")
     args = cli.parse_args()
     details = {"repository": 'https://github.com/LevShapovalov/spectr-predprof-2027'}
-    if args.team_json:
-        if args.output is None:
+    if args.team_json or args.interactive:
+        if args.output is None or args.output.resolve() == (ROOT / "technical-report.pdf").resolve():
             cli.error("Укажите отдельный выходной файл через --output.")
         try:
-            supplied = json.loads(args.team_json.read_text(encoding="utf-8"))
+            if args.interactive:
+                supplied = {}
+                for field, label in (("team", "Название команды"), ("members", "ФИО и классы участников"),
+                                     ("school", "Школа"), ("mentor", "ФИО руководителя"),
+                                     ("video", "Ссылка на авторское видео (можно добавить позже)")):
+                    supplied[field] = input(f"{label} > ").strip()
+            else:
+                supplied = json.loads(args.team_json.read_text(encoding="utf-8"))
             if not isinstance(supplied, dict):
                 raise ValueError("Сведения о команде должны быть объектом JSON.")
             details.update((key, value) for key, value in supplied.items() if value)
