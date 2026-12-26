@@ -8,23 +8,9 @@ Export pair_conflicts(first, second). Each mapping has ISO minute strings start 
 
 ## demo_data.py
 
-Export DEMO_DAY = "2027-06-12" and seed(db, password_hash, days=DEMO_DAY). Use the caller transaction. Raise ValueError if there are users already. Insert users organizer@example.test (Организатор, organizer) and visitor@example.test (Посетитель, visitor), both with supplied password_hash. All dates use days, hours 09:00–18:00. IDs in the following fixtures are required for tests and the defense script.
-
-Rooms: 1 Большой зал, 120, regular; 2 Лаборатория света, 24, lab; 3 Малый лекторий, 36, regular.
-Kits: 1 Набор оптики; 2 Набор микроскопии.
-For EVERY room and EVERY kit set opens = days + "T09:00" and closes = days + "T18:00".
-Use the literal T separator and minute precision for every timestamp, including event.start.
-Example for the first scheduled event: day="2027-06-12", start="2027-06-12T10:00".
-The scheduler compares timestamps as strings. A space instead of T, time-only values or appended seconds break availability checks.
-Protocols: 1 Оптика (approved); 2 Микроскопия (approved); 3 Опыт с поляризацией (not approved). Provide relevant preparation checklists.
-Events:
-1 Куда исчезает свет? / talk / 45 min / 75 seats / scheduled in room 1 at 10:00.
-2 Лаборатория цвета / lab / 60 min / 24 seats / protocol 1 kit 1 / scheduled in room 2 at 10:30.
-3 Как слышит город / talk / 45 min / 30 seats / scheduled in room 3 at 11:00.
-4 Микромир в деталях / lab / 60 min / 20 seats / protocol 2 kit 2 / draft.
-5 Город глазами спутника / talk / 45 min / 35 seats / draft.
-6 Поляризация света / lab / 45 min / 12 seats / protocol 3 kit 1 / draft.
-Use brief Russian descriptions. Drafts have null room and start; talks need no kit or protocol. Do not create any bookings.
+Implement a compact Python SQLite demo loader. Export DEMO_DAY = "2027-06-12" and seed(db, password_hash, days=DEMO_DAY). Use caller transaction; raise ValueError if SELECT 1 FROM users LIMIT 1 finds an existing user.
+Read the prepared UTF-8 JSON dataset from Path(__file__).resolve().parent / "agent" / "fixtures.json" at runtime. It is a dict keyed by table names. Each value is a list of nonempty row arrays matching ALL SQL columns in order, including primary keys. Insert tables in this fixed order: users (5 columns), rooms (6), kits (4), protocols (4), events (12).
+For each string cell substitute literal {day} with days and {password_hash} with password_hash. Keep integers and None intact. Use db.executemany with bound question mark placeholders matching row width. No inline data or schema, no commits. Keep under 25 lines.
 
 ## templates/schedule.html
 

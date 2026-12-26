@@ -18,7 +18,7 @@ git -C "$stage" -c user.name="Spectr installer" -c user.email=installer@example.
 
 mkdir -p "$stage/templates" "$stage/tests" "$stage/agent" "$stage/.opencode/skills/festival-install"
 cp app.py schema.sql scheduler.py "$stage/"
-cp agent/{collect.py,contract.md,opencode.json,prompt.txt} "$stage/agent/"
+cp agent/{collect.py,contract.md,fixtures.json,opencode.json,prompt.txt} "$stage/agent/"
 cp tests/test_festival.py "$stage/tests/"
 cp .opencode/skills/festival-install/SKILL.md "$stage/.opencode/skills/festival-install/"
 for path in templates/*.html; do
@@ -71,7 +71,7 @@ done
     return "$status"
   }
 
-  backend="$(sed '/^## templates\/schedule.html/,$d' agent/contract.md; cat schema.sql)"
+  backend="$(sed '/^## templates\/schedule.html/,$d' agent/contract.md)"
   frontend="$(sed -n '/^## templates\/schedule.html/,$p' agent/contract.md)"
   generate_group "$backend" conflicts.py demo_data.py
   generate_group "$frontend" templates/schedule.html templates/unplaced.html
@@ -80,7 +80,7 @@ done
       exit 1
     fi
     failing="$(sed -nE 's/^(FAIL|ERROR): (test_[[:alnum:]_]+)( .*)?$/\2/p' verification.log | sort -u)"
-    guidance="The previous generated files failed the installer tests. Read tests/test_festival.py and correct the relevant behavior. Failing test names: ${failing:-test discovery}. Return complete replacement blocks for the requested paths only."
+    guidance="The previous generated files failed the installer tests. Correct the relevant behavior using the contract. Failing test names: ${failing:-test discovery}. Return complete replacement blocks for the requested paths only."
     echo "OpenCode исправит код и повторит проверку тестами."
     model_batch "$backend" "$guidance" conflicts.py demo_data.py
     model_batch "$frontend" "$guidance" templates/schedule.html templates/unplaced.html
